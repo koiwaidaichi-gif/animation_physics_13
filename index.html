@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>波の重ね合わせの原理（高校物理）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      touch-action: none;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+  <!-- メインコンテナ -->
+  <div class="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- ヘッダー -->
+    <header class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200 mb-1.5">
+          高校物理・波動
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+          波の重ね合わせの原理
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
+          2つの波が出会うときの合成波（<span class="font-mono">y = y<sub>1</sub> + y<sub>2</sub></span>）と、すれ違った後の独立性を観察しましょう
+        </p>
+      </div>
+
+      <!-- 凡例 -->
+      <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-200">
+        <span class="inline-flex items-center gap-1.5 font-medium text-blue-700">
+          <span class="w-3.5 h-1 rounded-full bg-blue-600 inline-block"></span>
+          波1（<span class="font-mono">y<sub>1</sub></span>：右向き）
+        </span>
+        <span class="inline-flex items-center gap-1.5 font-medium text-rose-600">
+          <span class="w-3.5 h-1 rounded-full bg-rose-500 inline-block"></span>
+          波2（<span class="font-mono">y<sub>2</sub></span>）
+        </span>
+        <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+          <span class="w-3.5 h-1.5 rounded-full bg-emerald-600 inline-block"></span>
+          合成波（<span class="font-mono">y = y<sub>1</sub> + y<sub>2</sub></span>）
+        </span>
+      </div>
+    </header>
+
+    <!-- モード切替＆再生コントロールバー -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 sm:p-4 space-y-3.5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- モードセレクタ -->
+        <div class="flex flex-wrap gap-2" role="group" aria-label="波のモード選択">
+          <button
+            id="mode-pulse"
+            type="button"
+            class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border cursor-pointer"
+            data-mode="pulse"
+          >
+            パルス波のすれ違い
+          </button>
+          <button
+            id="mode-standing"
+            type="button"
+            class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border cursor-pointer"
+            data-mode="standing"
+          >
+            定常波
+          </button>
+          <button
+            id="mode-same"
+            type="button"
+            class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border cursor-pointer"
+            data-mode="same"
+          >
+            同位相の重ね合わせ
+          </button>
+          <button
+            id="mode-opposite"
+            type="button"
+            class="mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border cursor-pointer"
+            data-mode="opposite"
+          >
+            逆位相の重ね合わせ
+          </button>
+        </div>
+
+        <!-- 再生・一時停止・1ステップ・リセット -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btn-play"
+          type="button"
+          class="px-4 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white shadow-sm transition cursor-pointer min-h-[42px]"
+        >
+          一時停止
+        </button>
+        <button
+          id="btn-step-back"
+          type="button"
+          class="px-3.5 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer min-h-[42px]"
+          title="1ステップ戻す"
+        >
+          ◀ 戻す
+        </button>
+        <button
+          id="btn-step"
+          type="button"
+          class="px-3.5 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer min-h-[42px]"
+          title="1ステップ進める"
+        >
+          進める ▶
+        </button>
+        <button
+          id="btn-reset"
+          type="button"
+          class="px-3.5 py-2.5 sm:py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer min-h-[42px]"
+        >
+          リセット
+        </button>
+      </div>
+      </div>
+
+      <!-- サブオプション行（モード別の補助設定） -->
+      <div id="sub-options" class="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+        <div id="pulse-options" class="flex flex-wrap items-center gap-2">
+          <span class="text-slate-600 font-medium">波2の向き・極性：</span>
+          <button type="button" data-pulse-dir="opposite-up" class="pulse-dir-btn px-3 py-2 sm:py-1 rounded-lg border text-xs font-medium cursor-pointer transition min-h-[38px] sm:min-h-0">
+            左向き・山（＋）
+          </button>
+          <button type="button" data-pulse-dir="opposite-down" class="pulse-dir-btn px-3 py-2 sm:py-1 rounded-lg border text-xs font-medium cursor-pointer transition min-h-[38px] sm:min-h-0">
+            左向き・谷（−）
+          </button>
+          <button type="button" data-pulse-dir="same-up" class="pulse-dir-btn px-3 py-2 sm:py-1 rounded-lg border text-xs font-medium cursor-pointer transition min-h-[38px] sm:min-h-0">
+            右向き・山（＋）
+          </button>
+        </div>
+
+        <div id="same-options" class="hidden flex flex-wrap items-center gap-2">
+          <span class="text-slate-600 font-medium">位相差プリセット（右向き進行）：</span>
+          <button type="button" data-phase="0" class="phase-btn px-3 py-2 sm:py-1 rounded-lg border text-xs font-medium cursor-pointer transition min-h-[38px] sm:min-h-0">
+            同位相（Δφ = 0：強め合い）
+          </button>
+          <button type="button" data-phase="half" class="phase-btn px-3 py-2 sm:py-1 rounded-lg border text-xs font-medium cursor-pointer transition min-h-[38px] sm:min-h-0">
+            Δφ = π/2
+          </button>
+        </div>
+
+        <div id="opposite-info" class="hidden text-xs text-rose-700 bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 font-medium">
+          逆位相（Δφ = π）：山と谷が重なり打ち消し合います（A<sub>1</sub> = A<sub>2</sub> のとき合成波は常に 0）
+        </div>
+
+        <div id="standing-info" class="hidden text-xs text-indigo-700 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 font-medium">
+          腹（振幅 A<sub>1</sub> + A<sub>2</sub> で最大振動）と 節（振幅 |A<sub>1</sub> − A<sub>2</sub>|、A<sub>1</sub> = A<sub>2</sub> のとき常に 0）に注目しましょう
+        </div>
+
+        <!-- 表示補助チェックボックス -->
+        <div class="flex flex-wrap items-center gap-4">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
+            <input id="chk-ghost" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" checked />
+            <span>下段に元波を薄く表示</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-700">
+            <input id="chk-vectors" type="checkbox" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500" checked />
+            <span>変位ベクトル・加算線を表示</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- メインの2段キャンバス＋パラメータ操作エリア -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- キャンバス列（8カラム） -->
+      <div class="lg:col-span-8 space-y-4 min-w-0">
+        <!-- 上段キャンバス：個別の波 y1, y2 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <span class="text-xs sm:text-sm font-bold text-slate-700">
+              上段：個別の波（波1 <span class="font-mono">y<sub>1</sub></span> と波2 <span class="font-mono">y<sub>2</sub></span>・上下余白十分確保）
+            </span>
+            <span id="time-readout" class="text-xs font-mono text-slate-500">t = 0.00 s</span>
+          </div>
+          <div class="h-60 sm:h-68 w-full overflow-hidden">
+            <canvas id="canvas-top"></canvas>
+          </div>
+        </div>
+
+        <!-- 下段キャンバス：合成波 y = y1 + y2 -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm font-bold text-emerald-800">
+              下段：合成波（<span class="font-mono">y = y<sub>1</sub> + y<sub>2</sub></span>・振幅最大2倍スケール対応）
+            </span>
+            <span class="text-[11px] sm:text-xs text-slate-500">
+              グラフ上をクリック・ドラッグすると観測位置 <span class="font-mono">x</span> を動かせます
+            </span>
+          </div>
+          <div class="h-72 sm:h-80 w-full overflow-hidden">
+            <canvas id="canvas-bottom"></canvas>
+          </div>
+        </div>
+
+        <!-- 選択位置 x でのリアルタイム数値パネル -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
+            <div class="text-xs sm:text-sm font-bold text-slate-800">
+              観測位置の変位データ（<span class="font-mono">x = <span id="probe-x-val" class="text-indigo-600">0.0</span> m</span>）
+            </div>
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+              <span class="text-xs text-slate-500 shrink-0">位置 <span class="font-mono">x</span> 調整:</span>
+              <input id="slider-probe-x" type="range" min="-10" max="10" step="0.1" value="0" class="w-full sm:w-52 py-2 cursor-pointer" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5 sm:gap-4 text-center">
+            <div class="bg-blue-50/80 border border-blue-200 rounded-xl p-2.5 sm:p-3">
+              <div class="text-[11px] sm:text-xs font-semibold text-blue-700">波1の変位 <span class="font-mono">y<sub>1</sub></span></div>
+              <div id="val-y1" class="text-base sm:text-lg font-mono font-bold text-blue-900 mt-0.5">+0.00</div>
+            </div>
+            <div class="bg-rose-50/80 border border-rose-200 rounded-xl p-2.5 sm:text-xs font-semibold text-rose-700">
+              <div class="text-[11px] sm:text-xs font-semibold text-rose-700">波2の変位 <span class="font-mono">y<sub>2</sub></span></div>
+              <div id="val-y2" class="text-base sm:text-lg font-mono font-bold text-rose-900 mt-0.5">+0.00</div>
+            </div>
+            <div class="bg-emerald-50/90 border border-emerald-300 rounded-xl p-2.5 sm:p-3">
+              <div class="text-[11px] sm:text-xs font-semibold text-emerald-800">合成変位 <span class="font-mono">y = y<sub>1</sub> + y<sub>2</sub></span></div>
+              <div id="val-y-sum" class="text-base sm:text-lg font-mono font-bold text-emerald-950 mt-0.5">+0.00</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右カラム：スライダー調整＆解説パネル（4カラム） -->
+      <div class="lg:col-span-4 space-y-4 min-w-0">
+        <!-- パラメータ調整カード -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 border-b border-slate-100 pb-2">
+            パラメータ調整
+          </h2>
+
+          <!-- 振幅 A1 -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs sm:text-sm">
+              <label for="slider-a1" class="font-medium text-blue-700">波1の振幅 <span class="font-mono">A<sub>1</sub></span></label>
+              <span id="read-a1" class="font-mono font-semibold text-slate-700">1.00</span>
+            </div>
+            <input id="slider-a1" type="range" min="0" max="2.0" step="0.05" value="1.0" class="w-full py-2 cursor-pointer" />
+          </div>
+
+          <!-- 振幅 A2 -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs sm:text-sm">
+              <label for="slider-a2" class="font-medium text-rose-600">波2の振幅 <span class="font-mono">A<sub>2</sub></span></label>
+              <span id="read-a2" class="font-mono font-semibold text-slate-700">1.00</span>
+            </div>
+            <input id="slider-a2" type="range" min="0" max="2.0" step="0.05" value="1.0" class="w-full py-2 cursor-pointer" />
+          </div>
+
+          <!-- 位相差 Δφ（正弦波モード向け微調整） -->
+          <div id="phase-slider-wrap" class="space-y-1">
+            <div class="flex justify-between text-xs sm:text-sm">
+              <label for="slider-delta-phi" class="font-medium text-emerald-700">位相差 Δφ（波2の位相ずらし・×π rad）</label>
+              <span id="read-delta-phi" class="font-mono font-semibold text-slate-700">0.00π</span>
+            </div>
+            <input id="slider-delta-phi" type="range" min="0" max="2" step="0.05" value="0" class="w-full py-2 cursor-pointer" />
+          </div>
+
+          <!-- 波長 λ -->
+          <div id="wavelength-slider-wrap" class="space-y-1">
+            <div class="flex justify-between text-xs sm:text-sm">
+              <label for="slider-wavelength" class="font-medium text-slate-700">波長 λ（正弦波）</label>
+              <span id="read-wavelength" class="font-mono font-semibold text-slate-700">8.0 m</span>
+            </div>
+            <input id="slider-wavelength" type="range" min="4.0" max="12.0" step="0.5" value="8.0" class="w-full py-2 cursor-pointer" />
+          </div>
+
+          <!-- 再生速度 -->
+          <div class="space-y-1">
+            <div class="flex justify-between text-xs sm:text-sm">
+              <label for="slider-speed" class="font-medium text-slate-700">アニメーション速度</label>
+              <span id="read-speed" class="font-mono font-semibold text-slate-700">1.0x</span>
+            </div>
+            <input id="slider-speed" type="range" min="0.2" max="2.5" step="0.1" value="1.0" class="w-full py-2 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- 高校物理 解説パネル -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 border-b border-slate-100 pb-2">
+            重ね合わせの原理のポイント
+          </h2>
+
+          <div id="dynamic-explanation" class="text-xs sm:text-sm text-slate-700 leading-relaxed space-y-2.5">
+            <p class="bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium text-slate-800">
+              媒質の各点における合成波の変位 <span class="font-mono">y</span> は、それぞれの波が単独で作る変位 <span class="font-mono">y<sub>1</sub>, y<sub>2</sub></span> の<strong>代数和（符号を含めた足し算）</strong>に等しい：
+              <span class="block text-center font-mono font-bold text-emerald-700 mt-1 text-sm sm:text-base">
+                y = y<sub>1</sub> + y<sub>2</sub>
+              </span>
+            </p>
+            <p>
+              <strong>1. 独立性：</strong>2つの波は出会って重なり合ったあとも、互いに影響を与えず、<strong>もとの形や速さのまま通り過ぎていきます</strong>。
+            </p>
+            <p>
+              <strong>2. 強め合いと弱め合い：</strong>同じ向きの変位（山＋山、谷＋谷）では変位が大きくなり、逆向きの変位（山＋谷）では打ち消し合います。
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ==========================================
+      // 状態管理（アプリケーション全体の状態）
+      // ==========================================
+      const state = {
+        mode: 'pulse',           // 'pulse' | 'standing' | 'same' | 'opposite'
+        pulseDir: 'opposite-up', // 'opposite-up' | 'opposite-down' | 'same-up'
+        phaseMode: '0',          // '0' | 'half'（'same'モード用プリセット）
+        deltaPhiPi: 0.0,         // 位相差（π rad単位: 0.0 ～ 2.0）
+        wavelength: 8.0,         // 波長 λ [m]
+        isPlaying: true,
+        time: -5.5,              // 初期時刻（パルス波が中央に近づく少し前から開始）
+        a1: 1.0,                 // 波1の振幅
+        a2: 1.0,                 // 波2の振幅
+        speed: 1.0,              // 時間進行倍率
+        probeX: 0.0,             // 観測位置 x（空間座標 [-10, 10]）
+        showGhost: true,         // 下段に元波を薄く表示するか
+        showVectors: true,       // 変位ベクトル・加算線を表示するか
+        isDraggingProbe: false
+      };
+
+      // 物理空間の描画レンジ
+      const X_MIN = -10.0;
+      const X_MAX = 10.0;
+
+      /**
+       * 上段個別波の縦軸レンジを動的に算出
+       * 最大振幅 A1, A2（各2.0）に対して上下に余裕を持たせる
+       */
+      function getTopYRange() {
+        const maxSingleAmp = Math.max(2.0, Math.max(state.a1, state.a2) * 1.25);
+        return Math.max(2.5, Math.ceil(maxSingleAmp * 2) / 2);
+      }
+
+      /**
+       * キャンバスクリック／ドラッグ（およびタッチ）で観測位置 x を更新
+       */
+      function updateProbeFromClientX(clientX, canvasEl) {
+        const rect = canvasEl.getBoundingClientRect();
+        const px = clientX - rect.left;
+        const yMax = canvasEl === canvasTop ? getTopYRange() : getBottomYRange();
+        const mapper = createCoordinateMapper(rect.width, rect.height, yMax);
+        state.probeX = Number(mapper.toWorldX(px).toFixed(1));
+        renderCanvases();
+      }
+
+      function updateProbeFromPointerEvent(event, canvasEl) {
+        updateProbeFromClientX(event.clientX, canvasEl);
+      }
+
+      function attachProbeInteraction(canvasEl) {
+        canvasEl.addEventListener('pointerdown', (e) => {
+          state.isDraggingProbe = true;
+          if (canvasEl.setPointerCapture && e.pointerId !== undefined) {
+            try {
+              canvasEl.setPointerCapture(e.pointerId);
+            } catch (_) {
+              // 一部タッチ環境では無視
+            }
+          }
+          updateProbeFromPointerEvent(e, canvasEl);
+        });
+
+        canvasEl.addEventListener('pointermove', (e) => {
+          if (!state.isDraggingProbe) return;
+          updateProbeFromPointerEvent(e, canvasEl);
+        });
+
+        const stopDrag = (e) => {
+          if (!state.isDraggingProbe) return;
+          state.isDraggingProbe = false;
+          if (e && canvasEl.hasPointerCapture && e.pointerId !== undefined) {
+            try {
+              if (canvasEl.hasPointerCapture(e.pointerId)) {
+                canvasEl.releasePointerCapture(e.pointerId);
+              }
+            } catch (_) {
+              // 無視
+            }
+          }
+        };
+
+        canvasEl.addEventListener('pointerup', stopDrag);
+        canvasEl.addEventListener('pointercancel', stopDrag);
+
+        // タブレット端末でのタッチ追従を確実にするフォールバック
+        let touchStartX = null;
+        canvasEl.addEventListener(
+          'touchstart',
+          (e) => {
+            if (!e.touches || e.touches.length === 0) return;
+            state.isDraggingProbe = true;
+            touchStartX = e.touches[0].clientX;
+            updateProbeFromClientX(touchStartX, canvasEl);
+          },
+          { passive: true }
+        );
+
+        canvasEl.addEventListener(
+          'touchmove',
+          (e) => {
+            if (!state.isDraggingProbe || !e.touches || e.touches.length === 0) return;
+            updateProbeFromClientX(e.touches[0].clientX, canvasEl);
+          },
+          { passive: true }
+        );
+
+        const endTouch = () => {
+          state.isDraggingProbe = false;
+          touchStartX = null;
+        };
+        canvasEl.addEventListener('touchend', endTouch, { passive: true });
+        canvasEl.addEventListener('touchcancel', endTouch, { passive: true });
+      }
+
+      /**
+       * 下段合成波の縦軸レンジを動的に算出
+       * 振幅 A1 + A2 が最大 4.0（スライダー各2.0）になっても上下が切れないよう
+       * 最低でも ±4.5、必要に応じて (A1 + A2) * 1.25 を確保する
+       */
+      function getBottomYRange() {
+        const maxPossibleAmp = Math.max(2.0, (state.a1 + state.a2) * 1.25);
+        return Math.max(4.5, Math.ceil(maxPossibleAmp * 2) / 2);
+      }
+
+      // DOM要素の取得
+      const canvasTop = document.getElementById('canvas-top');
+      const canvasBottom = document.getElementById('canvas-bottom');
+      const ctxTop = canvasTop.getContext('2d');
+      const ctxBottom = canvasBottom.getContext('2d');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnStepBack = document.getElementById('btn-step-back');
+      const btnStep = document.getElementById('btn-step');
+      const btnReset = document.getElementById('btn-reset');
+
+      const sliderA1 = document.getElementById('slider-a1');
+      const sliderA2 = document.getElementById('slider-a2');
+      const sliderDeltaPhi = document.getElementById('slider-delta-phi');
+      const sliderWavelength = document.getElementById('slider-wavelength');
+      const sliderSpeed = document.getElementById('slider-speed');
+      const sliderProbeX = document.getElementById('slider-probe-x');
+
+      const readA1 = document.getElementById('read-a1');
+      const readA2 = document.getElementById('read-a2');
+      const readDeltaPhi = document.getElementById('read-delta-phi');
+      const readWavelength = document.getElementById('read-wavelength');
+      const readSpeed = document.getElementById('read-speed');
+      const probeXVal = document.getElementById('probe-x-val');
+      const timeReadout = document.getElementById('time-readout');
+      const phaseSliderWrap = document.getElementById('phase-slider-wrap');
+      const wavelengthSliderWrap = document.getElementById('wavelength-slider-wrap');
+
+      const pulseOptionsEl = document.getElementById('pulse-options');
+      const sameOptionsEl = document.getElementById('same-options');
+      const oppositeInfoEl = document.getElementById('opposite-info');
+      const standingInfoEl = document.getElementById('standing-info');
+      const dynamicExplanationEl = document.getElementById('dynamic-explanation');
+
+      const chkGhost = document.getElementById('chk-ghost');
+      const chkVectors = document.getElementById('chk-vectors');
+
+      const valY1 = document.getElementById('val-y1');
+      const valY2 = document.getElementById('val-y2');
+      const valYSum = document.getElementById('val-y-sum');
+
+      /**
+       * パルス波（ガウシアンパルス）の変位を計算
+       * 波1は右向き（+x）、波2は設定に応じて左向き（-x）または右向き（+x）に進む
+       */
+      function evalPulseWave(x, t, amp, dir, polarity) {
+        const speed = 1.6;
+        const sigma = 1.45;
+        const center = dir === 'right' ? -4.5 + speed * t : 4.5 - speed * t;
+        const dx = x - center;
+        return polarity * amp * Math.exp(-(dx * dx) / (2 * sigma * sigma));
+      }
+
+      /**
+       * 現在のモード・時刻・位置 x における波1の変位 y1 を計算
+       */
+      function evalWave1(x, t) {
+        if (state.mode === 'pulse') {
+          return evalPulseWave(x, t, state.a1, 'right', 1);
+        }
+        const k = (2 * Math.PI) / state.wavelength;
+        const omega = 1.8;
+        // 右向き進行波 y1 = A1 sin(kx - ωt)
+        return state.a1 * Math.sin(k * x - omega * t);
+      }
+
+      /**
+       * 現在のモード・時刻・位置 x における波2の変位 y2 を計算
+       */
+      function evalWave2(x, t) {
+        if (state.mode === 'pulse') {
+          if (state.pulseDir === 'opposite-up') {
+            return evalPulseWave(x, t, state.a2, 'left', 1);
+          }
+          if (state.pulseDir === 'opposite-down') {
+            return evalPulseWave(x, t, state.a2, 'left', -1);
+          }
+          return evalPulseWave(x, t, state.a2, 'right', 1);
+        }
+
+        const k = (2 * Math.PI) / state.wavelength;
+        const omega = 1.8;
+
+        if (state.mode === 'standing') {
+          // 定常波を作る左向き進行波 y2 = A2 sin(kx + ωt - Δφ)
+          const deltaPhi = state.deltaPhiPi * Math.PI;
+          return state.a2 * Math.sin(k * x + omega * t - deltaPhi);
+        }
+
+        if (state.mode === 'opposite') {
+          // 逆位相（基準 π）に位相差 Δφ を加えた右向き進行波
+          const deltaPhi = state.deltaPhiPi * Math.PI;
+          return state.a2 * Math.sin(k * x - omega * t - Math.PI - deltaPhi);
+        }
+
+        // 'same' モード：位相差 Δφ を適用した右向き進行波
+        const deltaPhi = state.deltaPhiPi * Math.PI;
+        return state.a2 * Math.sin(k * x - omega * t - deltaPhi);
+      }
+
+      /**
+       * 合成波の変位 y = y1 + y2 を計算
+       */
+      function evalSumWave(x, t) {
+        return evalWave1(x, t) + evalWave2(x, t);
+      }
+
+      /**
+       * キャンバスサイズを親コンテナとデバイスピクセル比（DPR）に合わせて調整
+       */
+      function resizeCanvases() {
+        const canvases = [
+          { canvas: canvasTop, ctx: ctxTop },
+          { canvas: canvasBottom, ctx: ctxBottom }
+        ];
+
+        canvases.forEach(({ canvas, ctx }) => {
+          const rect = canvas.parentElement.getBoundingClientRect();
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const width = Math.max(280, Math.floor(rect.width));
+          const height = Math.max(180, Math.floor(rect.height));
+
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        });
+      }
+
+      /**
+       * 物理座標 (x, y) からキャンバスピクセル座標へ変換するヘルパーを生成
+       */
+      function createCoordinateMapper(width, height, yMax) {
+        const padLeft = 46;
+        const padRight = 22;
+        const padTop = 22;
+        const padBottom = 28;
+
+        const plotWidth = Math.max(60, width - padLeft - padRight);
+        const plotHeight = Math.max(60, height - padTop - padBottom);
+
+        const toPxX = (x) => padLeft + ((x - X_MIN) / (X_MAX - X_MIN)) * plotWidth;
+        const toPxY = (y) => padTop + ((yMax - y) / (2 * yMax)) * plotHeight;
+        const toWorldX = (px) => {
+          const ratio = (px - padLeft) / plotWidth;
+          return Math.max(X_MIN, Math.min(X_MAX, X_MIN + ratio * (X_MAX - X_MIN)));
+        };
+
+        return {
+          padLeft,
+          padRight,
+          padTop,
+          padBottom,
+          plotWidth,
+          plotHeight,
+          toPxX,
+          toPxY,
+          toWorldX
+        };
+      }
+
+      /**
+       * 軸・グリッド・目盛りラベルを描画
+       */
+      function drawAxesAndGrid(ctx, width, height, yMax, mapper) {
+        const { padLeft, padTop, plotWidth, plotHeight, toPxX, toPxY } = mapper;
+
+        ctx.save();
+        ctx.clearRect(0, 0, width, height);
+
+        // 背景
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        // プロット領域の薄い背景
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(padLeft, padTop, plotWidth, plotHeight);
+
+        // 縦グリッド線（x = -10 ～ 10 を 2 刻み）
+        ctx.lineWidth = 1;
+        for (let x = -10; x <= 10; x += 2) {
+          const px = toPxX(x);
+          ctx.strokeStyle = x === 0 ? '#94a3b8' : '#e2e8f0';
+          ctx.beginPath();
+          ctx.moveTo(px, padTop);
+          ctx.lineTo(px, padTop + plotHeight);
+          ctx.stroke();
+
+          // x軸ラベル
+          ctx.fillStyle = '#64748b';
+          ctx.font = '11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(String(x), px, padTop + plotHeight + 6);
+        }
+
+        // 横グリッド線（yMax に応じた適切な刻み幅）
+        const stepY = yMax >= 4 ? 2 : 1;
+        const startY = -Math.floor(yMax / stepY) * stepY;
+        const endY = Math.floor(yMax / stepY) * stepY;
+
+        for (let y = startY; y <= endY; y += stepY) {
+          const py = toPxY(y);
+          ctx.strokeStyle = y === 0 ? '#64748b' : '#e2e8f0';
+          ctx.lineWidth = y === 0 ? 1.3 : 1;
+          ctx.beginPath();
+          ctx.moveTo(padLeft, py);
+          ctx.lineTo(padLeft + plotWidth, py);
+          ctx.stroke();
+
+          // y軸ラベル
+          ctx.fillStyle = '#475569';
+          ctx.font = '11px monospace';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          const label = y > 0 ? `+${y}` : String(y);
+          ctx.fillText(label, padLeft - 8, py);
+        }
+
+        // プロット枠線
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padLeft, padTop, plotWidth, plotHeight);
+
+        // x軸・y軸単位ラベル
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('x [m]', padLeft + plotWidth - 4, padTop + plotHeight - 4);
+
+        ctx.restore();
+      }
+
+      /**
+       * 波形曲線をプロット領域内にクリップして描画
+       */
+      function drawWaveCurve(ctx, mapper, evalFn, strokeStyle, lineWidth, dashed = false) {
+        const { padLeft, padTop, plotWidth, plotHeight, toPxX, toPxY } = mapper;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padLeft, padTop, plotWidth, plotHeight);
+        ctx.clip();
+
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = lineWidth;
+        if (dashed) {
+          ctx.setLineDash([5, 5]);
+        } else {
+          ctx.setLineDash([]);
+        }
+
+        const samples = Math.max(240, Math.floor(plotWidth * 1.5));
+        ctx.beginPath();
+        for (let i = 0; i <= samples; i++) {
+          const x = X_MIN + ((X_MAX - X_MIN) * i) / samples;
+          const y = evalFn(x, state.time);
+          const px = toPxX(x);
+          const py = toPxY(y);
+          if (i === 0) {
+            ctx.moveTo(px, py);
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /**
+       * 定常波モード時に腹（A1+A2）と節（|A1-A2|）の位置を補助表示
+       */
+      function drawStandingMarkers(ctx, mapper) {
+        if (state.mode !== 'standing') return;
+        const { padLeft, padTop, plotWidth, plotHeight, toPxX } = mapper;
+        const lambda = state.wavelength;
+        // y1 + y2 = 2A sin(kx) cos(ωt)（A1=A2=Aのとき）の腹と節
+        // 腹: sin(kx) = ±1 -> kx = π/2 + nπ -> x = (λ/4) + n(λ/2)
+        // 節: sin(kx) = 0  -> kx = nπ       -> x = n(λ/2)
+        const halfLambda = lambda / 2;
+        const quarterLambda = lambda / 4;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padLeft, padTop, plotWidth, plotHeight);
+        ctx.clip();
+
+        for (let n = -10; n <= 10; n++) {
+          const nodeX = n * halfLambda;
+          if (nodeX >= X_MIN && nodeX <= X_MAX) {
+            const px = toPxX(nodeX);
+            ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.setLineDash([3, 3]);
+            ctx.beginPath();
+            ctx.moveTo(px, padTop);
+            ctx.lineTo(px, padTop + plotHeight);
+            ctx.stroke();
+
+            ctx.setLineDash([]);
+            ctx.fillStyle = '#475569';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.fillText('節', px, padTop + 4);
+          }
+
+          const antinodeX = quarterLambda + n * halfLambda;
+          if (antinodeX >= X_MIN && antinodeX <= X_MAX) {
+            const px = toPxX(antinodeX);
+            ctx.fillStyle = '#4f46e5';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillText('腹', px, padTop + plotHeight - 4);
+          }
+        }
+
+        ctx.restore();
+      }
+
+      /**
+       * 観測位置 x における変位ベクトルと加算線を両キャンバスに描画
+       */
+      function drawProbeAndVectors(ctxTopEl, ctxBottomEl, topMapper, bottomMapper) {
+        const x = state.probeX;
+        const y1 = evalWave1(x, state.time);
+        const y2 = evalWave2(x, state.time);
+        const ySum = y1 + y2;
+
+        // 上段：縦の観測線と y1, y2 の変位矢印
+        {
+          const { padLeft, padTop, plotWidth, plotHeight, toPxX, toPxY } = topMapper;
+          const px = toPxX(x);
+          const pyZero = toPxY(0);
+          const py1 = toPxY(y1);
+          const py2 = toPxY(y2);
+
+          ctxTopEl.save();
+          ctxTopEl.beginPath();
+          ctxTopEl.rect(padLeft, padTop, plotWidth, plotHeight);
+          ctxTopEl.clip();
+
+          // 観測位置の垂直線
+          ctxTopEl.strokeStyle = 'rgba(79, 70, 229, 0.45)';
+          ctxTopEl.lineWidth = 1.5;
+          ctxTopEl.setLineDash([4, 3]);
+          ctxTopEl.beginPath();
+          ctxTopEl.moveTo(px, padTop);
+          ctxTopEl.lineTo(px, padTop + plotHeight);
+          ctxTopEl.stroke();
+          ctxTopEl.setLineDash([]);
+
+          if (state.showVectors) {
+            // y1 変位線（少し左にオフセット）
+            drawVerticalArrow(ctxTopEl, px - 6, pyZero, py1, '#2563eb');
+            // y2 変位線（少し右にオフセット）
+            drawVerticalArrow(ctxTopEl, px + 6, pyZero, py2, '#f43f5e');
+          }
+
+          // 交点マーカー
+          drawDot(ctxTopEl, px, py1, '#2563eb');
+          drawDot(ctxTopEl, px, py2, '#f43f5e');
+
+          ctxTopEl.restore();
+        }
+
+        // 下段：縦の観測線と加算表示・合成変位矢印
+        {
+          const { padLeft, padTop, plotWidth, plotHeight, toPxX, toPxY } = bottomMapper;
+          const px = toPxX(x);
+          const pyZero = toPxY(0);
+          const pySum = toPxY(ySum);
+
+          ctxBottomEl.save();
+          ctxBottomEl.beginPath();
+          ctxBottomEl.rect(padLeft, padTop, plotWidth, plotHeight);
+          ctxBottomEl.clip();
+
+          ctxBottomEl.strokeStyle = 'rgba(79, 70, 229, 0.45)';
+          ctxBottomEl.lineWidth = 1.5;
+          ctxBottomEl.setLineDash([4, 3]);
+          ctxBottomEl.beginPath();
+          ctxBottomEl.moveTo(px, padTop);
+          ctxBottomEl.lineTo(px, padTop + plotHeight);
+          ctxBottomEl.stroke();
+          ctxBottomEl.setLineDash([]);
+
+          if (state.showVectors) {
+            // y1 の変位矢印（0 から y1 へ）
+            const pyAfterY1 = toPxY(y1);
+            drawVerticalArrow(ctxBottomEl, px - 10, pyZero, pyAfterY1, 'rgba(37, 99, 235, 0.75)');
+
+            // 合成変位 y = y1 + y2 の矢印（0 から y1 + y2 へ・赤矢印と位置交換）
+            drawVerticalArrow(ctxBottomEl, px - 2, pyZero, pySum, '#059669', 2.5);
+
+            // y2 の変位矢印（観測点 y = 0 から符号通りに y2 分の矢印を伸ばす・緑矢印と位置交換）
+            if (Math.abs(y2) > 1e-6) {
+              const pyFromZeroY2 = toPxY(y2);
+              const pxStep2 = px + 10;
+              drawVerticalArrow(
+                ctxBottomEl,
+                pxStep2,
+                pyZero,
+                pyFromZeroY2,
+                y2 >= 0 ? 'rgba(244, 63, 94, 0.85)' : 'rgba(225, 29, 72, 0.92)',
+                2.2
+              );
+            }
+          }
+
+          drawDot(ctxBottomEl, px, pySum, '#059669', 4.5);
+          ctxBottomEl.restore();
+        }
+      }
+
+      /**
+       * 垂直変位矢印を描画するヘルパー
+       */
+      function drawVerticalArrow(ctx, x, yFrom, yTo, color, lineWidth = 2) {
+        if (Math.abs(yTo - yFrom) < 1) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = lineWidth;
+
+        ctx.beginPath();
+        ctx.moveTo(x, yFrom);
+        ctx.lineTo(x, yTo);
+        ctx.stroke();
+
+        const dir = yTo < yFrom ? -1 : 1; // 画面上では y が小さいほど上
+        const headSize = 5;
+        ctx.beginPath();
+        ctx.moveTo(x, yTo);
+        ctx.lineTo(x - headSize * 0.7, yTo - dir * headSize);
+        ctx.lineTo(x + headSize * 0.7, yTo - dir * headSize);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      /**
+       * 点を描画するヘルパー
+       */
+      function drawDot(ctx, px, py, color, radius = 4) {
+        ctx.save();
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(px, py, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      /**
+       * 数値パネルと時刻表示を更新
+       */
+      function updateReadouts() {
+        const y1 = evalWave1(state.probeX, state.time);
+        const y2 = evalWave2(state.probeX, state.time);
+        const ySum = y1 + y2;
+
+        const fmtSigned = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+
+        timeReadout.textContent = `t = ${state.time.toFixed(2)} s`;
+        probeXVal.textContent = state.probeX.toFixed(1);
+        sliderProbeX.value = state.probeX.toFixed(1);
+
+        valY1.textContent = fmtSigned(y1);
+        valY2.textContent = fmtSigned(y2);
+        valYSum.textContent = fmtSigned(ySum);
+
+        readA1.textContent = state.a1.toFixed(2);
+        readA2.textContent = state.a2.toFixed(2);
+        readDeltaPhi.textContent = `${state.deltaPhiPi.toFixed(2)}π`;
+        readWavelength.textContent = `${state.wavelength.toFixed(1)} m`;
+        readSpeed.textContent = `${state.speed.toFixed(1)}x`;
+      }
+
+      /**
+       * 両キャンバスを描画
+       */
+      function renderCanvases() {
+        try {
+          const topRect = canvasTop.parentElement.getBoundingClientRect();
+          const bottomRect = canvasBottom.parentElement.getBoundingClientRect();
+
+          const topWidth = Math.max(280, Math.floor(topRect.width));
+          const topHeight = Math.max(180, Math.floor(topRect.height));
+          const bottomWidth = Math.max(280, Math.floor(bottomRect.width));
+          const bottomHeight = Math.max(200, Math.floor(bottomRect.height));
+
+          const topYMax = getTopYRange();
+          const bottomYMax = getBottomYRange();
+
+          const topMapper = createCoordinateMapper(topWidth, topHeight, topYMax);
+          const bottomMapper = createCoordinateMapper(bottomWidth, bottomHeight, bottomYMax);
+
+          // 上段キャンバス描画
+          drawAxesAndGrid(ctxTop, topWidth, topHeight, topYMax, topMapper);
+          drawWaveCurve(ctxTop, topMapper, evalWave1, '#2563eb', 2.2, false);
+          drawWaveCurve(ctxTop, topMapper, evalWave2, '#f43f5e', 2.2, false);
+
+          // 下段キャンバス描画
+          drawAxesAndGrid(ctxBottom, bottomWidth, bottomHeight, bottomYMax, bottomMapper);
+          drawStandingMarkers(ctxBottom, bottomMapper);
+
+          if (state.showGhost) {
+            drawWaveCurve(ctxBottom, bottomMapper, evalWave1, 'rgba(37, 99, 235, 0.28)', 1.5, true);
+            drawWaveCurve(ctxBottom, bottomMapper, evalWave2, 'rgba(244, 63, 94, 0.28)', 1.5, true);
+          }
+
+          drawWaveCurve(ctxBottom, bottomMapper, evalSumWave, '#059669', 2.8, false);
+          drawProbeAndVectors(ctxTop, ctxBottom, topMapper, bottomMapper);
+          updateReadouts();
+        } catch (err) {
+          console.error('描画エラー:', err);
+        }
+      }
+
+      /**
+       * モードに応じたUIと解説テキストを更新
+       */
+      function updateModeUI() {
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const isActive = btn.dataset.mode === state.mode;
+          btn.className = isActive
+            ? 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border cursor-pointer bg-slate-900 text-white border-slate-900 shadow-sm'
+            : 'mode-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition border cursor-pointer bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+        });
+
+        // サブオプションの表示切替
+        pulseOptionsEl.classList.toggle('hidden', state.mode !== 'pulse');
+        sameOptionsEl.classList.toggle('hidden', state.mode !== 'same');
+        oppositeInfoEl.classList.toggle('hidden', state.mode !== 'opposite');
+        standingInfoEl.classList.toggle('hidden', state.mode !== 'standing');
+
+        // 正弦波関連スライダーの表示切替
+        const isSinusoidal = state.mode !== 'pulse';
+        wavelengthSliderWrap.classList.toggle('hidden', !isSinusoidal);
+        phaseSliderWrap.classList.toggle('hidden', !isSinusoidal);
+
+        // パルス波向きボタンの状態
+        document.querySelectorAll('.pulse-dir-btn').forEach((btn) => {
+          const active = btn.dataset.pulseDir === state.pulseDir;
+          btn.className = active
+            ? 'pulse-dir-btn px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition bg-blue-600 text-white border-blue-600'
+            : 'pulse-dir-btn px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+        });
+
+        // 同位相プリセットボタンの状態
+        document.querySelectorAll('.phase-btn').forEach((btn) => {
+          const active =
+            (btn.dataset.phase === '0' && Math.abs(state.deltaPhiPi) < 0.01) ||
+            (btn.dataset.phase === 'half' && Math.abs(state.deltaPhiPi - 0.5) < 0.01);
+          btn.className = active
+            ? 'phase-btn px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition bg-emerald-600 text-white border-emerald-600'
+            : 'phase-btn px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition bg-white text-slate-700 border-slate-300 hover:bg-slate-50';
+        });
+
+        <!-- 解説カードの更新 -->
+        if (state.mode === 'pulse') {
+          dynamicExplanationEl.innerHTML = `
+            <p class="bg-slate-50 border border-slate-200 rounded-xl p-3 font-medium text-slate-800">
+              合成変位：<strong class="font-mono">y = y<sub>1</sub> + y<sub>2</sub></strong>
+            </p>
+            <p>
+              <strong>すれ違いと独立性：</strong>2つのパルス波が重なるときは変位が足し合わされますが、通り過ぎたあとはお互いの形を保ったまま進みます。
+            </p>
+            <p>
+              <strong>山＋谷の場合：</strong>逆向きの変位が重なる瞬間、変位が小さくなったり打ち消し合ったりする様子を観察できます。
+            </p>
+          `;
+        } else if (state.mode === 'standing') {
+          dynamicExplanationEl.innerHTML = `
+            <p class="bg-indigo-50/70 border border-indigo-200 rounded-xl p-3 font-medium text-slate-800">
+              逆向きの同じ波長・同じ速さの波が重なると<strong>定常波</strong>ができます。
+            </p>
+            <p>
+              <strong>腹：</strong>強め合う位置で、振幅 <strong class="font-mono">A<sub>1</sub> + A<sub>2</sub></strong>（<span class="font-mono">A<sub>1</sub> = A<sub>2</sub></span> なら <span class="font-mono">2A</span>）で大きく振動します。
+            </p>
+            <p>
+              <strong>節：</strong>常に打ち消し合う位置で、<span class="font-mono">A<sub>1</sub> = A<sub>2</sub></span> のとき媒質はまったく動かず変位 <span class="font-mono">0</span> のままになります。
+            </p>
+          `;
+        } else if (state.mode === 'same') {
+          dynamicExplanationEl.innerHTML = `
+            <p class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3 font-medium text-slate-800">
+              同じ向きに進む波で位相差 <span class="font-mono">Δφ = 0</span> のとき、常に<strong>強め合い</strong>ます。
+            </p>
+            <p>
+              山と山、谷と谷が常に重なるため、合成波の振幅は <strong class="font-mono">A<sub>1</sub> + A<sub>2</sub></strong> になります。位相差スライダーで <span class="font-mono">Δφ</span> を変えると合成波の振幅が変化します。
+            </p>
+          `;
+        } else {
+          dynamicExplanationEl.innerHTML = `
+            <p class="bg-rose-50/70 border border-rose-200 rounded-xl p-3 font-medium text-slate-800">
+              逆位相（位相差 <span class="font-mono">Δφ = π</span>）では、一方の山と他方の谷が重なり<strong>弱め合い</strong>ます。
+            </p>
+            <p>
+              合成波の振幅は <strong class="font-mono">|A<sub>1</sub> − A<sub>2</sub>|</strong> となり、<strong class="font-mono">A<sub>1</sub> = A<sub>2</sub></strong> のときは常に打ち消し合って合成変位が <span class="font-mono">0</span> になります。
+            </p>
+          `;
+        }
+      }
+
+      /**
+       * モード切替処理
+       */
+      function setMode(newMode) {
+        state.mode = newMode;
+        if (newMode === 'pulse') {
+          state.time = -5.5;
+        } else {
+          state.time = 0.0;
+        }
+        if (newMode === 'same') {
+          state.deltaPhiPi = 0.0;
+          sliderDeltaPhi.value = '0';
+        } else if (newMode === 'opposite' || newMode === 'standing') {
+          state.deltaPhiPi = 0.0;
+          sliderDeltaPhi.value = '0';
+        }
+        updateModeUI();
+        renderCanvases();
+      }
+
+      /**
+       * 再生・一時停止ボタンのラベル更新
+       */
+      function updatePlayButton() {
+        btnPlay.textContent = state.isPlaying ? '一時停止' : '再生';
+      }
+
+      /**
+       * 1ステップ時間を進める／戻す
+       */
+      function stepTime(dt) {
+        state.isPlaying = false;
+        updatePlayButton();
+        state.time += dt;
+        renderCanvases();
+      }
+
+      /**
+       * 現在のモードの初期状態にリセット
+       */
+      function resetCurrentMode() {
+        state.time = state.mode === 'pulse' ? -5.5 : 0.0;
+        state.isPlaying = true;
+        updatePlayButton();
+        renderCanvases();
+      }
+
+      /**
+       * キャンバスクリック／ドラッグで観測位置 x を更新
+       */
+      function updateProbeFromPointerEvent(event, canvasEl) {
+        const rect = canvasEl.getBoundingClientRect();
+        const px = event.clientX - rect.left;
+        const yMax = canvasEl === canvasTop ? getTopYRange() : getBottomYRange();
+        const mapper = createCoordinateMapper(rect.width, rect.height, yMax);
+        state.probeX = Number(mapper.toWorldX(px).toFixed(1));
+        renderCanvases();
+      }
+
+      function attachProbeInteraction(canvasEl) {
+        canvasEl.addEventListener('pointerdown', (e) => {
+          state.isDraggingProbe = true;
+          canvasEl.setPointerCapture(e.pointerId);
+          updateProbeFromPointerEvent(e, canvasEl);
+        });
+
+        canvasEl.addEventListener('pointermove', (e) => {
+          if (!state.isDraggingProbe) return;
+          updateProbeFromPointerEvent(e, canvasEl);
+        });
+
+        const stopDrag = (e) => {
+          if (!state.isDraggingProbe) return;
+          state.isDraggingProbe = false;
+          if (e && canvasEl.hasPointerCapture(e.pointerId)) {
+            canvasEl.releasePointerCapture(e.pointerId);
+          }
+        };
+
+        canvasEl.addEventListener('pointerup', stopDrag);
+        canvasEl.addEventListener('pointercancel', stopDrag);
+      }
+
+      // ==========================================
+      // イベントリスナー登録
+      // ==========================================
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      document.querySelectorAll('.pulse-dir-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.pulseDir = btn.dataset.pulseDir;
+          state.time = -5.5;
+          updateModeUI();
+          renderCanvases();
+        });
+      });
+
+      document.querySelectorAll('.phase-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.deltaPhiPi = btn.dataset.phase === 'half' ? 0.5 : 0.0;
+          sliderDeltaPhi.value = String(state.deltaPhiPi);
+          updateModeUI();
+          renderCanvases();
+        });
+      });
+
+      btnPlay.addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        updatePlayButton();
+      });
+
+      btnStepBack.addEventListener('click', () => stepTime(-0.12));
+      btnStep.addEventListener('click', () => stepTime(0.12));
+      btnReset.addEventListener('click', resetCurrentMode);
+
+      sliderA1.addEventListener('input', (e) => {
+        state.a1 = parseFloat(e.target.value);
+        renderCanvases();
+      });
+
+      sliderA2.addEventListener('input', (e) => {
+        state.a2 = parseFloat(e.target.value);
+        renderCanvases();
+      });
+
+      sliderDeltaPhi.addEventListener('input', (e) => {
+        state.deltaPhiPi = parseFloat(e.target.value);
+        updateModeUI();
+        renderCanvases();
+      });
+
+      sliderWavelength.addEventListener('input', (e) => {
+        state.wavelength = parseFloat(e.target.value);
+        renderCanvases();
+      });
+
+      sliderSpeed.addEventListener('input', (e) => {
+        state.speed = parseFloat(e.target.value);
+        renderCanvases();
+      });
+
+      sliderProbeX.addEventListener('input', (e) => {
+        state.probeX = parseFloat(e.target.value);
+        renderCanvases();
+      });
+
+      chkGhost.addEventListener('change', (e) => {
+        state.showGhost = e.target.checked;
+        renderCanvases();
+      });
+
+      chkVectors.addEventListener('change', (e) => {
+        state.showVectors = e.target.checked;
+        renderCanvases();
+      });
+
+      attachProbeInteraction(canvasTop);
+      attachProbeInteraction(canvasBottom);
+
+      const handleViewportChange = () => {
+        resizeCanvases();
+        renderCanvases();
+      };
+      window.addEventListener('resize', handleViewportChange);
+      window.addEventListener('orientationchange', handleViewportChange);
+      // アニメーションループ
+      // ==========================================
+      let lastTimestamp = null;
+
+      function animate(timestamp) {
+        if (lastTimestamp === null) {
+          lastTimestamp = timestamp;
+        }
+        const rawDt = (timestamp - lastTimestamp) / 1000;
+        lastTimestamp = timestamp;
+        // タブ切替直後の大きな経過時間をクランプ
+        const clampedDt = Math.min(Math.max(rawDt, 0), 0.05);
+
+        if (state.isPlaying) {
+          state.time += clampedDt * state.speed;
+          // パルス波モードでは端まで進んだら自動で戻して繰り返し観察できるようにする
+          if (state.mode === 'pulse' && state.time > 6.5) {
+            state.time = -5.5;
+          }
+        }
+
+        renderCanvases();
+        window.requestAnimationFrame(animate);
+      }
+
+      // 初期セットアップ
+      resizeCanvases();
+      updateModeUI();
+      updatePlayButton();
+      renderCanvases();
+      window.requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
